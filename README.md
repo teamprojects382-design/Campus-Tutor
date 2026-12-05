@@ -122,6 +122,7 @@ pnpm format
 pnpm typecheck
 pnpm test
 pnpm test:watch
+pnpm test:integration
 pnpm test:e2e
 pnpm db:start
 pnpm db:stop
@@ -137,6 +138,7 @@ pnpm db:types
 - `pnpm lint` — ESLint validation
 - `pnpm typecheck` — TypeScript compile validation
 - `pnpm test` — run the Vitest suite
+- `pnpm test:integration` — run the integration test suite
 - `pnpm test:e2e` — run the Playwright browser suite
 - `pnpm db:start` — start the local Supabase stack
 - `pnpm db:reset` — reset the local database and reapply migrations
