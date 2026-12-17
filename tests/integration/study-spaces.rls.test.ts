@@ -156,6 +156,7 @@ describe.runIf(hasLocalSupabase)("study spaces rls", () => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
     await clientA.auth.signInWithPassword({ email: "studyspace-a@example.com", password: "Password123!" });
+    await clientA.from("study_spaces").delete().eq("user_id", userAId);
 
     for (let index = 0; index < MAX_STUDY_SPACES_PER_USER; index += 1) {
       const created = await createStudySpace(clientA, userAId, { name: `Space ${index + 1}`, courseCode: `C${index + 1}`, description: "n/a" });

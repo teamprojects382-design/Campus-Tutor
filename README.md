@@ -101,7 +101,9 @@ Essential values include:
 - `AI_API_KEY`
 - `AI_MODEL`
 - `EMBEDDING_MODEL`
-- `MAX_UPLOAD_SIZE_MB`
+- `MAX_UPLOAD_SIZE_MB` (default 20 MB; must not exceed the 20 MB documents bucket)
+- `MAX_DOCUMENTS_PER_STUDY_SPACE` (default 25)
+- `MAX_STORAGE_PER_USER_MB` (default 100)
 - `MAX_GENERATIONS_PER_USER_PER_DAY`
 - `LOG_LEVEL`
 

@@ -1,29 +1,32 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { listDocuments } from "@/features/documents/services/documents";
 import { getDb, requireUser } from "@/features/study-spaces/server/deps";
-import { getStudySpace } from "@/features/study-spaces/services/studySpaces";
 import { studySpaceIdSchema } from "@/features/study-spaces/schemas/studySpace";
+import { getStudySpace } from "@/features/study-spaces/services/studySpaces";
 
 export const dynamic = "force-dynamic";
 
 export default async function StudySpaceDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireUser();
-
+  const user = await requireUser();
   const { id } = await params;
   const parsedId = studySpaceIdSchema.safeParse(id);
-
-  if (!parsedId.success) {
-    notFound();
-  }
+  if (!parsedId.success) notFound();
 
   const db = await getDb();
   const result = await getStudySpace(db, parsedId.data);
-
-  if (!result.ok) {
-    notFound();
-  }
+  if (!result.ok) notFound();
 
   const studySpace = result.value;
+  const documentResult = await listDocuments(db, user.id, parsedId.data);
+  const documents = documentResult.ok ? documentResult.value : [];
+  const readyCount = documents.filter((document) => document.processingStatus === "ready").length;
+  const processingCount = documents.filter((document) =>
+    document.processingStatus === "uploading" ||
+    document.processingStatus === "pending" ||
+    document.processingStatus === "processing",
+  ).length;
 
   return (
     <section aria-labelledby="study-space-overview-heading" className="space-y-6">
@@ -47,8 +50,19 @@ export default async function StudySpaceDetailPage({ params }: { params: Promise
             </p>
           </div>
 
-          <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 dark:border-slate-700 dark:bg-slate-950/60">
-            <p className="text-base font-medium text-slate-800 dark:text-slate-100">Materials will arrive in a later phase.</p>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-700 dark:bg-slate-950/60">
+            <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">Materials</h2>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+              {documents.length === 0
+                ? "No materials uploaded yet."
+                : `${readyCount} ready · ${processingCount} processing or waiting`}
+            </p>
+            <Link
+              href={`/study-spaces/${parsedId.data}/materials`}
+              className="mt-4 inline-flex rounded-md bg-sky-700 px-4 py-2 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2"
+            >
+              Manage materials
+            </Link>
           </div>
         </div>
       </div>

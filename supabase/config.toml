@@ -1,24 +1,24 @@
 [api]
 enabled = true
-port = 54321
+port = 54421
 schemas = ["public", "graphql_public"]
 extra_search_path = ["public", "extensions"]
 
 [db]
-port = 54322
-shadow_port = 54320
+port = 54422
+shadow_port = 54420
 major_version = 15
 
 [studio]
 enabled = true
-port = 54323
+port = 54423
 api_url = "http://127.0.0.1"
 
 [inbucket]
 enabled = true
-port = 54324
-smtp_port = 54325
-pop3_port = 54326
+port = 54424
+smtp_port = 54425
+pop3_port = 54426
 
 [storage]
 enabled = true
@@ -26,7 +26,7 @@ file_size_limit = "50MiB"
 
 [auth]
 enabled = true
-port = 54329
+port = 54429
 site_url = "http://localhost:3000"
 additional_redirect_urls = [
   "http://localhost:3000/**",
@@ -43,7 +43,7 @@ authenticator_security_encryption = "aes256-gcm"
 
 [email]
 enabled = true
-port = 54325
+port = 54425
 
 [analytics]
 enabled = false

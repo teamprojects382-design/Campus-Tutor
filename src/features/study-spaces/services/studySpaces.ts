@@ -166,15 +166,39 @@ export async function deleteStudySpace(db: SupabaseClient, id: string): Promise<
   }
 
   try {
+    const { data: space, error: spaceError } = await db
+      .from("study_spaces")
+      .select("id,user_id")
+      .eq("id", parsedId.data)
+      .maybeSingle();
+    if (spaceError) throw spaceError;
+    if (!space) return err(new NotFoundError("Study space not found.", "The requested study space could not be found."));
+
+    const prefix = `${space.user_id}/${parsedId.data}/`;
+    let offset = 0;
+    let objectPaths: string[] = [];
+
+    while (true) {
+      const { data, error } = await db.storage
+        .from("documents")
+        .list(prefix, { limit: 100, offset });
+      if (error) throw error;
+      const pagePaths = (data ?? []).map((object) => `${prefix}${object.name}`);
+      objectPaths = objectPaths.concat(pagePaths);
+      if (!data || data.length < 100) break;
+      offset += 100;
+    }
+
+    if (objectPaths.length > 0) {
+      const { error: removeError } = await db.storage.from("documents").remove(objectPaths);
+      if (removeError) {
+        return err(new ExternalServiceError("Unable to remove study-space files.", "The study-space files could not be removed. Please try again."));
+      }
+    }
+
     const { data, error } = await db.from("study_spaces").delete().eq("id", parsedId.data).select("id");
-
-    if (error) {
-      throw error;
-    }
-
-    if (!data || data.length === 0) {
-      return err(new NotFoundError("Study space not found.", "The requested study space could not be found."));
-    }
+    if (error) throw error;
+    if (!data || data.length === 0) return err(new NotFoundError("Study space not found.", "The requested study space could not be found."));
 
     return ok(true);
   } catch (error) {
