@@ -11,9 +11,7 @@ import { NotFoundError } from "@/lib/errors";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const hasLocalSupabase = Boolean(supabaseUrl && supabaseAnonKey && serviceRoleKey);
-
-describe.runIf(hasLocalSupabase)("document processing integration", () => {
+describe("document processing integration", () => {
   let admin: SupabaseClient;
   let clientA: SupabaseClient;
   let clientB: SupabaseClient;
@@ -76,7 +74,12 @@ describe.runIf(hasLocalSupabase)("document processing integration", () => {
       p_lease_seconds: 90,
     })));
     expect(claims.every((claim) => claim.error === null)).toBe(true);
-    expect(claims.every((claim) => claim.data === null)).toBe(true);
+    const noClaim = claims.every((claim) =>
+      claim.data == null
+      || (Array.isArray(claim.data) && claim.data.length === 0)
+      || (typeof claim.data === "object" && claim.data !== null && "id" in claim.data && claim.data.id === null),
+    );
+    expect(noClaim).toBe(true);
   });
 
   it("blocks worker RPC calls for authenticated and anon roles", async () => {

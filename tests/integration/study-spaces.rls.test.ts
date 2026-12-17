@@ -9,9 +9,7 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-const hasLocalSupabase = Boolean(supabaseUrl && supabaseAnonKey && serviceRoleKey);
-
-describe.runIf(hasLocalSupabase)("study spaces rls", () => {
+describe("study spaces rls", () => {
   let admin: SupabaseClient;
   let userAId: string;
   let userBId: string;

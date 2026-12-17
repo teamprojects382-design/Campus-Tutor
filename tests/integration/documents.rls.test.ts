@@ -7,11 +7,9 @@ import { abortUpload, createDownloadUrl, createUploadIntent, finalizeUpload, lis
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const hasLocalSupabase = Boolean(supabaseUrl && supabaseAnonKey && serviceRoleKey);
-
 const tinyPdf = Buffer.from("%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n");
 
-describe.runIf(hasLocalSupabase)("document rls and storage", () => {
+describe("document rls and storage", () => {
   let admin: SupabaseClient;
   let clientA: SupabaseClient;
   let clientB: SupabaseClient;
