@@ -7,6 +7,7 @@ import { createUploadIntent, finalizeUpload } from "@/features/documents/service
 import { createFakeEmbeddingProvider } from "@/features/ai/providers/fake";
 import { processDocumentForUser } from "@/features/document-processing/services/engine";
 import { NotFoundError } from "@/lib/errors";
+import { extractPdfPages } from "@/features/document-processing/services/extract";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -80,6 +81,13 @@ describe("document processing integration", () => {
       || (typeof claim.data === "object" && claim.data !== null && "id" in claim.data && claim.data.id === null),
     );
     expect(noClaim).toBe(true);
+  });
+
+  it("maps an encrypted PDF fixture to PDF_ENCRYPTED", async () => {
+    const bytes = fs.readFileSync("tests/fixtures/pdfs/encrypted.pdf");
+    const extracted = await extractPdfPages(new Uint8Array(bytes), { maxPages: 300, maxChars: 1500000 });
+    expect(extracted.ok).toBe(false);
+    if (!extracted.ok) expect(extracted.error.code).toBe("PDF_ENCRYPTED");
   });
 
   it("blocks worker RPC calls for authenticated and anon roles", async () => {

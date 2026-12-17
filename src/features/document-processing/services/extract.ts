@@ -13,7 +13,10 @@ export async function extractPdfPages(
   limits: { maxPages: number; maxChars: number },
 ): Promise<Result<ExtractedPdf, ProcessingError>> {
   try {
-    const extracted = await extractText(bytes, { mergePages: false });
+    const extracted = await extractText(
+      { data: bytes, disableFontFace: true },
+      { mergePages: false },
+    );
     if (extracted.totalPages > limits.maxPages) {
       return err(processingError("TOO_MANY_PAGES"));
     }

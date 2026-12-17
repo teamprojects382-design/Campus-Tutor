@@ -5,9 +5,9 @@ import PDFDocument from "pdfkit";
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
 
-function writePdf(filename, build) {
+function writePdf(filename, build, options = {}) {
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ info: { Title: filename } });
+    const doc = new PDFDocument({ ...options, info: { Title: filename } });
     const stream = fs.createWriteStream(path.join(directory, filename));
     stream.on("finish", resolve);
     stream.on("error", reject);
@@ -27,6 +27,10 @@ await writePdf("text-multi-page.pdf", (doc) => {
   doc.moveDown().text("Chapter 2");
   doc.text("A second page contains ligatures such ﬁ, ﬂ and the superscript x².");
 });
+
+await writePdf("encrypted.pdf", (doc) => {
+  doc.text("This fixture is encrypted and should not be opened without the owner password.");
+}, { userPassword: "campus-tutor-fixture", ownerPassword: "campus-tutor-fixture-owner", permissions: [] });
 
 await writePdf("nul-character.pdf", (doc) => {
   doc.text("Before\u0000control and after");

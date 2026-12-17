@@ -9,6 +9,7 @@ import { createFakeEmbeddingProvider } from "@/features/ai/providers/fake";
 import { createOpenAIEmbeddingProvider } from "@/features/ai/providers/openai";
 import { EmbeddingProviderError } from "@/features/ai/types";
 import { createEnvSchema } from "@/lib/env";
+import { extractPdfPages } from "@/features/document-processing/services/extract";
 
 describe("document processing pure modules", () => {
   it("cleans ligatures, control characters, reflows, removes repeated headers, and preserves x²", () => {
@@ -117,8 +118,26 @@ describe("document processing pure modules", () => {
     expect(badLease.success).toBe(false);
   });
 
-  it("fixture files exist or the encrypted fixture remains explicitly todo", () => {
+  it("rejects an embedding batch above the provider limit", () => {
+    const parsed = createEnvSchema({
+      NODE_ENV: "test", NEXT_PUBLIC_APP_URL: "http://localhost:3000",
+      NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co", NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon",
+      SUPABASE_SERVICE_ROLE_KEY: "service", AI_PROVIDER: "openai", AI_MODEL: "test",
+      EMBEDDING_MODEL: "text-embedding-3-small", EMBEDDING_BATCH_SIZE: "2049",
+    });
+    expect(parsed.success).toBe(false);
+  });
+
+  it("detects the encrypted PDF fixture", async () => {
+    const bytes = fs.readFileSync("tests/fixtures/pdfs/encrypted.pdf");
+    const extracted = await extractPdfPages(new Uint8Array(bytes), { maxPages: 300, maxChars: 1500000 });
+    expect(extracted.ok).toBe(false);
+    if (!extracted.ok) expect(extracted.error.code).toBe("PDF_ENCRYPTED");
+  });
+
+  it("fixture files exist", () => {
     expect(fs.existsSync("tests/fixtures/pdfs/text-multi-page.pdf")).toBe(true);
     expect(fs.existsSync("tests/fixtures/pdfs/corrupt.pdf")).toBe(true);
+    expect(fs.existsSync("tests/fixtures/pdfs/encrypted.pdf")).toBe(true);
   });
 });
