@@ -23,15 +23,34 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "documents": {
+            "document_chunks": {
                   Row: {
-                    "content_hash": string | null,"created_at": string,"file_size": number | null,"id": string,"mime_type": string | null,"name": string,"original_filename": string | null,"processing_error": string | null,"processing_status": string,"source_type": string,"source_url": string | null,"storage_path": string | null,"study_space_id": string,"updated_at": string,"user_id": string
+                    "chunk_index": number,"content": string,"content_hash": string,"created_at": string,"document_id": string,"embedding": string | null,"embedding_model": string | null,"id": string,"metadata": NonNullable<Json>,"page_number": number | null,"section": string | null,"study_space_id": string,"token_estimate": number | null,"user_id": string
                   }
                   Insert: {
-                    "content_hash"?: string | null,"created_at"?: string,"file_size"?: number | null,"id"?: string,"mime_type"?: string | null,"name": string,"original_filename"?: string | null,"processing_error"?: string | null,"processing_status"?: string,"source_type": string,"source_url"?: string | null,"storage_path"?: string | null,"study_space_id": string,"updated_at"?: string,"user_id": string
+                    "chunk_index": number,"content": string,"content_hash": string,"created_at"?: string,"document_id": string,"embedding"?: string | null,"embedding_model"?: string | null,"id"?: string,"metadata"?: NonNullable<Json>,"page_number"?: number | null,"section"?: string | null,"study_space_id": string,"token_estimate"?: number | null,"user_id": string
                   }
                   Update: {
-                    "content_hash"?: string | null,"created_at"?: string,"file_size"?: number | null,"id"?: string,"mime_type"?: string | null,"name"?: string,"original_filename"?: string | null,"processing_error"?: string | null,"processing_status"?: string,"source_type"?: string,"source_url"?: string | null,"storage_path"?: string | null,"study_space_id"?: string,"updated_at"?: string,"user_id"?: string
+                    "chunk_index"?: number,"content"?: string,"content_hash"?: string,"created_at"?: string,"document_id"?: string,"embedding"?: string | null,"embedding_model"?: string | null,"id"?: string,"metadata"?: NonNullable<Json>,"page_number"?: number | null,"section"?: string | null,"study_space_id"?: string,"token_estimate"?: number | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "document_chunks_document_scope_fk"
+      columns: ["document_id","study_space_id","user_id"]
+isOneToOne: false
+      referencedRelation: "documents"
+      referencedColumns: ["id","study_space_id","user_id"]
+    }
+                  ]
+                },"documents": {
+                  Row: {
+                    "chunk_count": number | null,"chunker_version": string | null,"content_hash": string | null,"created_at": string,"embedding_model": string | null,"file_size": number | null,"id": string,"mime_type": string | null,"name": string,"original_filename": string | null,"page_count": number | null,"processed_at": string | null,"processing_error": string | null,"processing_error_code": string | null,"processing_status": string,"source_type": string,"source_url": string | null,"storage_path": string | null,"study_space_id": string,"updated_at": string,"user_id": string
+                  }
+                  Insert: {
+                    "chunk_count"?: number | null,"chunker_version"?: string | null,"content_hash"?: string | null,"created_at"?: string,"embedding_model"?: string | null,"file_size"?: number | null,"id"?: string,"mime_type"?: string | null,"name": string,"original_filename"?: string | null,"page_count"?: number | null,"processed_at"?: string | null,"processing_error"?: string | null,"processing_error_code"?: string | null,"processing_status"?: string,"source_type": string,"source_url"?: string | null,"storage_path"?: string | null,"study_space_id": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "chunk_count"?: number | null,"chunker_version"?: string | null,"content_hash"?: string | null,"created_at"?: string,"embedding_model"?: string | null,"file_size"?: number | null,"id"?: string,"mime_type"?: string | null,"name"?: string,"original_filename"?: string | null,"page_count"?: number | null,"processed_at"?: string | null,"processing_error"?: string | null,"processing_error_code"?: string | null,"processing_status"?: string,"source_type"?: string,"source_url"?: string | null,"storage_path"?: string | null,"study_space_id"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -39,6 +58,25 @@ export type Database = {
       columns: ["study_space_id","user_id"]
 isOneToOne: false
       referencedRelation: "study_spaces"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"processing_jobs": {
+                  Row: {
+                    "attempts": number,"completed_at": string | null,"created_at": string,"document_id": string | null,"error_code": string | null,"error_message": string | null,"id": string,"job_type": string,"lock_token": string | null,"locked_until": string | null,"max_attempts": number,"progress": NonNullable<Json>,"run_after": string,"stage": string | null,"started_at": string | null,"status": string,"updated_at": string,"user_id": string
+                  }
+                  Insert: {
+                    "attempts"?: number,"completed_at"?: string | null,"created_at"?: string,"document_id"?: string | null,"error_code"?: string | null,"error_message"?: string | null,"id"?: string,"job_type": string,"lock_token"?: string | null,"locked_until"?: string | null,"max_attempts"?: number,"progress"?: NonNullable<Json>,"run_after"?: string,"stage"?: string | null,"started_at"?: string | null,"status"?: string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "attempts"?: number,"completed_at"?: string | null,"created_at"?: string,"document_id"?: string | null,"error_code"?: string | null,"error_message"?: string | null,"id"?: string,"job_type"?: string,"lock_token"?: string | null,"locked_until"?: string | null,"max_attempts"?: number,"progress"?: NonNullable<Json>,"run_after"?: string,"stage"?: string | null,"started_at"?: string | null,"status"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "processing_jobs_document_user_fk"
+      columns: ["document_id","user_id"]
+isOneToOne: false
+      referencedRelation: "documents"
       referencedColumns: ["id","user_id"]
     }
                   ]
@@ -68,22 +106,77 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"usage_events": {
+                  Row: {
+                    "created_at": string,"event_name": string,"id": string,"metadata": NonNullable<Json>,"user_id": string | null
+                  }
+                  Insert: {
+                    "created_at"?: string,"event_name": string,"id"?: string,"metadata"?: NonNullable<Json>,"user_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"event_name"?: string,"id"?: string,"metadata"?: NonNullable<Json>,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            "finalize_document_upload":
-{ Args: { "p_document_id": string }; Returns: {
-              "content_hash": string | null,
+            "claim_processing_job":
+{ Args: { "p_document_id": string,"p_lease_seconds": number }; Returns: {
+              "attempts": number,
+"completed_at": string | null,
 "created_at": string,
+"document_id": string | null,
+"error_code": string | null,
+"error_message": string | null,
+"id": string,
+"job_type": string,
+"lock_token": string | null,
+"locked_until": string | null,
+"max_attempts": number,
+"progress": NonNullable<Json>,
+"run_after": string,
+"stage": string | null,
+"started_at": string | null,
+"status": string,
+"updated_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "processing_jobs"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"complete_processing_job":
+{ Args: { "p_chunk_count": number,"p_chunker_version": string,"p_embedding_model": string,"p_job_id": string,"p_lock_token": string,"p_page_count": number }; Returns: undefined
+                           },
+"embedding_chunks_used_since":
+{ Args: { "p_since": string,"p_user_id": string }; Returns: number
+                           },
+"fail_processing_job":
+{ Args: { "p_code": string,"p_job_id": string,"p_lock_token": string,"p_message": string,"p_retry_delay_seconds": number,"p_retryable": boolean }; Returns: undefined
+                           },
+"finalize_document_upload":
+{ Args: { "p_document_id": string }; Returns: {
+              "chunk_count": number | null,
+"chunker_version": string | null,
+"content_hash": string | null,
+"created_at": string,
+"embedding_model": string | null,
 "file_size": number | null,
 "id": string,
 "mime_type": string | null,
 "name": string,
 "original_filename": string | null,
+"page_count": number | null,
+"processed_at": string | null,
 "processing_error": string | null,
+"processing_error_code": string | null,
 "processing_status": string,
 "source_type": string,
 "source_url": string | null,
@@ -97,7 +190,40 @@ isOneToOne: false
         to: "documents"
         isOneToOne: true
         isSetofReturn: false
-      } }
+      } },
+"retry_document_processing":
+{ Args: { "p_document_id": string }; Returns: {
+              "attempts": number,
+"completed_at": string | null,
+"created_at": string,
+"document_id": string | null,
+"error_code": string | null,
+"error_message": string | null,
+"id": string,
+"job_type": string,
+"lock_token": string | null,
+"locked_until": string | null,
+"max_attempts": number,
+"progress": NonNullable<Json>,
+"run_after": string,
+"stage": string | null,
+"started_at": string | null,
+"status": string,
+"updated_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "processing_jobs"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"set_chunk_embeddings":
+{ Args: { "p_items": Json,"p_job_id": string,"p_lock_token": string }; Returns: number
+                           },
+"yield_processing_job":
+{ Args: { "p_job_id": string,"p_lock_token": string,"p_progress": Json,"p_stage": string }; Returns: undefined
+                           }
           }
           Enums: {
             [_ in never]: never
