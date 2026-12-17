@@ -319,6 +319,14 @@ Do not store unnecessary private content in analytics events.
 
 ---
 
+## Phase 4 processing schema
+
+`document_chunks` stores 768-dimensional pgvector embeddings, text, page metadata, and deterministic chunk hashes. It has RLS and authenticated SELECT-only access. `processing_jobs` owns resumable Postgres queue state and leases. `usage_events` records only embedding batch counts and model names, with no private chunk text.
+
+Processing RPCs run only as `service_role`, except `retry_document_processing`, which is authenticated and owner-only. The existing `finalize_document_upload` atomically flips an upload to `pending` and inserts exactly one queued `process_document` job.
+
+No vector/ANN index is installed yet. Retrieval will use exact scans with study-space filtering for the small per-space dataset, and an index will be considered in Phase 5 after measured latency.
+
 # Row Level Security
 
 Private entities must be protected with RLS.
