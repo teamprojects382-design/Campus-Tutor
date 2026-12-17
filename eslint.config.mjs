@@ -21,7 +21,7 @@ const eslintConfig = defineConfig([
   },
   {
     files: ["src/**/*.{ts,tsx}"],
-    excludedFiles: ["src/features/document-processing/server/admin.ts"],
+    ignores: ["src/features/document-processing/server/admin.ts"],
     rules: {
       "no-restricted-imports": [
         "error",

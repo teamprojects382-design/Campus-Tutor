@@ -44,6 +44,7 @@
     "@types/react-dom": "19.3.0",
     "eslint": "9.39.5",
     "eslint-config-next": "16.3.5",
+    "pdfkit": "0.17.2",
     "prettier": "3.9.8",
     "prettier-plugin-tailwindcss": "0.8.1",
     "supabase": "^2.119.0",

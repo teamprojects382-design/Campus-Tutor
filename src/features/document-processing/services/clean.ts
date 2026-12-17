@@ -13,6 +13,15 @@ export function cleanPdfPages(pages: Array<{ pageNumber: number; text: string }>
     "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl", "ﬀ": "ff", "ﬅ": "st",
   };
 
+  const lineCounts = new Map<string, number>();
+  for (const page of pages) {
+    const lines = new Set(page.text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean));
+    for (const line of lines) lineCounts.set(line, (lineCounts.get(line) ?? 0) + 1);
+  }
+
+  const threshold = Math.max(2, Math.floor(pages.length * 0.5));
+  const repeated = new Set([...lineCounts].filter(([, count]) => count >= threshold).map(([line]) => line));
+
   const normalized = pages.map((page) => {
     let text = page.text.normalize("NFC");
     text = stripSurrogates(text);
@@ -21,21 +30,14 @@ export function cleanPdfPages(pages: Array<{ pageNumber: number; text: string }>
     text = text.replace(/([A-Za-z])[-\u00ad]\n([A-Za-z])/g, "$1$2");
     text = text.replace(/([A-Za-z])[-\u00ad]\r?\n([a-z])/g, "$1$2");
 
-    const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    const lines = text.split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line && !repeated.has(line) && !/^\d{1,5}$/.test(line));
     text = lines.join("\n");
     text = text.replace(/([^.!?:])\n(?=[A-Za-z0-9])/g, "$1 ");
     text = text.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
     return { pageNumber: page.pageNumber, text };
   });
-
-  const lineCounts = new Map<string, number>();
-  for (const page of normalized) {
-    const lines = new Set(page.text.split(/\n/).map((line) => line.trim()).filter(Boolean));
-    for (const line of lines) lineCounts.set(line, (lineCounts.get(line) ?? 0) + 1);
-  }
-
-  const threshold = Math.max(2, Math.floor(normalized.length * 0.5));
-  const repeated = new Set([...lineCounts].filter(([, count]) => count >= threshold).map(([line]) => line));
 
   return normalized.map((page) => {
     const text = page.text
