@@ -13,6 +13,9 @@ export type Document = {
   sourceUrl: string | null;
   processingStatus: DocumentStatus;
   processingError: string | null;
+  processingErrorCode: string | null;
+  pageCount: number | null;
+  chunkCount: number | null;
   contentHash: string | null;
   createdAt: string;
   updatedAt: string;

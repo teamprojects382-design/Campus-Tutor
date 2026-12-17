@@ -24,6 +24,20 @@ export async function createDocumentUploadAction(input: unknown): Promise<Docume
   }
 }
 
+export async function retryDocumentProcessingAction(documentId: string): Promise<{ ok: boolean; message?: string; code?: string }> {
+  try {
+    await requireUser();
+    const id = documentIdSchema.parse(documentId);
+    const db = await getDb();
+    const result = await db.rpc("retry_document_processing", { p_document_id: id });
+    if (result.error) return { ok: false, message: "Processing could not be retried.", code: "PROCESSING_RETRY_FAILED" };
+    revalidatePath("/study-spaces");
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, ...toSafeErrorResponse(error) };
+  }
+}
+
 export async function finalizeDocumentUploadAction(documentId: string): Promise<{ ok: boolean; message?: string; code?: string }> {
   try {
     const user = await requireUser();

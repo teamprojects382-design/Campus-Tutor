@@ -2,7 +2,8 @@
 
 import { useRef, useState } from "react";
 
-import { createDocumentDownloadUrlAction, createDocumentUploadAction, finalizeDocumentUploadAction, abortDocumentUploadAction, deleteDocumentAction, renameDocumentAction } from "@/features/documents/actions/documents";
+import { createDocumentDownloadUrlAction, createDocumentUploadAction, finalizeDocumentUploadAction, abortDocumentUploadAction, deleteDocumentAction, renameDocumentAction, retryDocumentProcessingAction } from "@/features/documents/actions/documents";
+import { useDocumentProcessing } from "@/features/document-processing/components/useDocumentProcessing";
 import { isPdfMagicBytes } from "@/features/documents/schemas/document";
 import type { Document } from "@/features/documents/types";
 import { createClient } from "@/lib/supabase/client";
@@ -12,12 +13,12 @@ async function sha256(file: File): Promise<string> {
   return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-function statusText(status: Document["processingStatus"]): string {
-  if (status === "uploading") return "Uploading";
-  if (status === "pending") return "Uploaded — waiting to be processed";
-  if (status === "processing") return "Processing";
-  if (status === "ready") return "Ready";
-  return "Failed";
+function statusText(document: Document): string {
+  if (document.processingStatus === "uploading") return "Uploading";
+  if (document.processingStatus === "pending") return "Waiting to start";
+  if (document.processingStatus === "processing") return "Processing — preparing study material";
+  if (document.processingStatus === "ready") return `Ready · ${document.pageCount ?? 0} pages · ${document.chunkCount ?? 0} sections`;
+  return `Couldn't process — ${document.processingError ?? "This PDF could not be processed."}`;
 }
 
 export function MaterialsManager({
@@ -34,6 +35,7 @@ export function MaterialsManager({
   const [phase, setPhase] = useState<"idle" | "validating" | "requesting" | "uploading" | "finalizing" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
   const [dragging, setDragging] = useState(false);
+  const processingPump = useDocumentProcessing(documents);
 
   async function uploadFile(file: File) {
     setMessage("");
@@ -127,6 +129,16 @@ export function MaterialsManager({
     }
   }
 
+  async function retry(documentId: string) {
+    const result = await retryDocumentProcessingAction(documentId);
+    if (result.ok) {
+      setDocuments((current) => current.map((document) => document.id === documentId ? { ...document, processingStatus: "pending", processingError: null } : document));
+    } else {
+      setPhase("error");
+      setMessage(result.message ?? "Processing could not be retried.");
+    }
+  }
+
   const pending = phase === "validating" || phase === "requesting" || phase === "uploading" || phase === "finalizing";
 
   return (
@@ -165,6 +177,11 @@ export function MaterialsManager({
 
       <section aria-labelledby="materials-list-heading" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <h2 id="materials-list-heading" className="text-lg font-semibold">Documents</h2>
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+          {documents.filter((document) => document.processingStatus === "ready").length} ready · {documents.filter((document) => document.processingStatus === "pending" || document.processingStatus === "processing").length} processing
+        </p>
+        {documents.some((document) => document.processingStatus === "pending" || document.processingStatus === "processing") ? <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Closing this tab pauses processing; reopening resumes it.</p> : null}
+        {processingPump.paused ? <button type="button" onClick={processingPump.retry} className="mt-2 rounded-md border px-3 py-2 text-sm font-medium">Processing paused — Retry</button> : null}
         {documents.length === 0 ? (
           <p className="mt-4 text-sm text-slate-600 dark:text-slate-300">No materials uploaded yet.</p>
         ) : (
@@ -178,7 +195,9 @@ export function MaterialsManager({
                       {document.fileSize ? `${Math.ceil(document.fileSize / 1024)} KB · ` : ""}
                       {new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(document.createdAt))}
                     </p>
-                    <p className="mt-1 text-sm font-medium" aria-label={`Status: ${statusText(document.processingStatus)}`}>{statusText(document.processingStatus)}</p>
+                    <p className="mt-1 text-sm font-medium" aria-live="polite" aria-label={`Status: ${statusText(document)}`}>{statusText(document)}</p>
+                    {document.processingStatus === "processing" ? <progress className="mt-2 w-full" aria-label="Processing PDF" /> : null}
+                    {document.processingStatus === "failed" ? <button type="button" onClick={() => void retry(document.id)} className="mt-2 rounded-md border px-3 py-2 text-sm font-medium">Retry</button> : null}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <details>
