@@ -38,6 +38,8 @@ export function MaterialsManager({
   const processingPump = useDocumentProcessing(documents);
 
   useEffect(() => {
+    // Server refreshes are authoritative for processing status updates.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDocuments(initialDocuments);
   }, [initialDocuments]);
 
