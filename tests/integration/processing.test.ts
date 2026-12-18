@@ -59,6 +59,45 @@ describe("document processing integration", () => {
     expect(jobs.error).toBeNull();
     expect(jobs.data).toHaveLength(1);
 
+    const provider = createFakeEmbeddingProvider();
+    const config = { maxPages: 300, maxExtractedChars: 1500000, maxChunks: 1500, dailyChunkLimit: 3000, sliceBudgetSeconds: 40, leaseSeconds: 90, embeddingBatchSize: 32 };
+    const extraction = await processDocumentForUser({
+      userDb: clientA, adminDb: admin, embedder: provider, userId: userAId,
+      documentId: intent.value.documentId, config,
+    });
+    expect(extraction.stage).toBe("embed");
+    expect(extraction.done).toBe(false);
+
+    const embedding = await processDocumentForUser({
+      userDb: clientA, adminDb: admin, embedder: provider, userId: userAId,
+      documentId: intent.value.documentId, config,
+    });
+    expect(embedding.done).toBe(true);
+    expect(embedding.documentStatus).toBe("ready");
+    expect(provider.callCount()).toBe(1);
+
+    const ready = await processDocumentForUser({
+      userDb: clientA, adminDb: admin, embedder: provider, userId: userAId,
+      documentId: intent.value.documentId, config,
+    });
+    expect(ready.documentStatus).toBe("ready");
+    expect(ready.done).toBe(true);
+    expect(provider.callCount()).toBe(1);
+
+    const chunks = await admin.from("document_chunks").select("embedding").eq("document_id", intent.value.documentId);
+    expect(chunks.error).toBeNull();
+    expect(chunks.data?.length).toBeGreaterThan(0);
+    expect(chunks.data?.every((chunk) => chunk.embedding !== null)).toBe(true);
+    const job = await admin.from("processing_jobs").select("attempts").eq("document_id", intent.value.documentId).single();
+    expect(job.data?.attempts).toBe(0);
+
+    const rerun = await processDocumentForUser({
+      userDb: clientA, adminDb: admin, embedder: provider, userId: userAId,
+      documentId: intent.value.documentId, config,
+    });
+    expect(rerun.documentStatus).toBe("ready");
+    expect(provider.callCount()).toBe(1);
+
     await expect(processDocumentForUser({
       userDb: clientB,
       adminDb: admin,
