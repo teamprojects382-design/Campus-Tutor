@@ -117,7 +117,11 @@ export function createOpenAIEmbeddingProvider(apiKey: string, model = "text-embe
             }
           }
 
-          return ok({ vectors: ordered.map((item) => item.embedding), model: parsed.data.model });
+          return ok({
+            vectors: ordered.map((item) => item.embedding),
+            model: parsed.data.model,
+            usage: parsed.data.usage,
+          });
         } catch (error) {
           if (opts.abortSignal?.aborted || (error instanceof Error && error.name === "TimeoutError")) {
             return err(new EmbeddingProviderError("EMBEDDING_FAILED", "Embedding service timed out."));

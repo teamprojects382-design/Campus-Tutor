@@ -4,6 +4,10 @@ import type { Result } from "@/lib/result";
 export type EmbeddingBatch = {
   vectors: number[][];
   model: string;
+  usage?: {
+    prompt_tokens: number;
+    total_tokens: number;
+  };
 };
 
 export type EmbeddingProviderOptions = {
