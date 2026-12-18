@@ -90,6 +90,38 @@ describe("document processing pure modules", () => {
     vi.unstubAllGlobals();
   });
 
+  it("uses the OpenAI embedding contract with a mock key", async () => {
+    const vector = Array.from({ length: 768 }, (_, index) => index / 768);
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      object: "list",
+      model: "text-embedding-3-small",
+      data: [{ index: 0, embedding: vector }],
+    }), { status: 200, headers: { "content-type": "application/json" } }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const provider = createOpenAIEmbeddingProvider("mock-openai-key", "text-embedding-3-small");
+    const result = await provider.embed(["synthetic test sentence"], { remainingBudgetMs: 5000 });
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.value.model).toBe("text-embedding-3-small");
+      expect(result.value.vectors).toEqual([vector]);
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const request = fetchMock.mock.calls[0]?.[1] as RequestInit | undefined;
+    expect(request?.headers).toEqual({
+      Authorization: "Bearer mock-openai-key",
+      "Content-Type": "application/json",
+    });
+    expect(JSON.parse(String(request?.body))).toEqual({
+      input: ["synthetic test sentence"],
+      model: "text-embedding-3-small",
+      dimensions: 768,
+      encoding_format: "float",
+    });
+    vi.unstubAllGlobals();
+  });
+
   it("does not retry OpenAI authentication failures", async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response("unauthorized", { status: 401 }));
     vi.stubGlobal("fetch", fetchMock);
