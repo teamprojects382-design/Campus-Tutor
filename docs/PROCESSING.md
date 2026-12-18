@@ -88,7 +88,28 @@ The provider receives chunk text, the configured model name, and `dimensions: 76
 
 ## Benchmark and sizing
 
-A machine benchmark is required before finalizing `MAX_PAGES_PER_DOCUMENT`. Results should be recorded here after running the 300-page fixture and measuring extraction, cleaning, chunking, chunk bytes, and vector bytes. Supabase Free's 500 MB database is the final storage constraint; 768 float vectors add roughly 3072 bytes each plus text and indexes overhead. Exact fit should be calculated from measured bytes per page.
+Measured on 2026-12-18 with a 300-page generated text PDF:
+
+| Measurement | Result |
+|---|---:|
+| Machine | Windows 10.0.22000 x64, Intel Core i7-8650U @ 1.90 GHz, 8 logical CPUs, 16,765,792,256 bytes RAM |
+| Runtime | Node.js v24.18.1 |
+| Extract + clean + chunk | 1.4000762 seconds |
+| Chunks | 28 |
+| Text bytes | 32,202 |
+| Vector bytes | 86,240 |
+| Text + vector bytes | 118,442 |
+| Text bytes per page | 107.34 |
+| Vector bytes per page | 287.4666666667 |
+| Text + vector bytes per page | 394.8066666667 |
+| Supabase Free database limit | 524,288,000 bytes |
+| Material pages that fit | 1,327,961 |
+
+The measured 300-page run is 9.52x below the 13.3333333333-second safe budget (`40 / 3`). `MAX_PAGES_PER_DOCUMENT` remains 300 because the computed 3x-safety page cap is 300. The 3x safety margin is applied to the 40-second slice budget, not to the benchmark's measured 1.4000762 seconds.
+
+The 768-dimensional vector was measured with `pg_column_size` as 3,080 bytes per chunk, including the pgvector varlena header. The benchmark's 28 chunks therefore store 86,240 vector bytes. Text and vector bytes are the storage inputs; table/index overhead is not included in the page-fit calculation.
+
+PDF extraction is a single `extractText` call and cannot be interrupted mid-call. The mitigation is the 300-page cap plus the 3x safety margin; a pathological PDF can still exceed the slice budget, so future changes must re-run this benchmark before raising the cap.
 
 ## Known gaps
 
