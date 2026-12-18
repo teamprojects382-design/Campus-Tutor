@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { createDocumentDownloadUrlAction, createDocumentUploadAction, finalizeDocumentUploadAction, abortDocumentUploadAction, deleteDocumentAction, renameDocumentAction, retryDocumentProcessingAction } from "@/features/documents/actions/documents";
 import { useDocumentProcessing } from "@/features/document-processing/components/useDocumentProcessing";
@@ -36,6 +36,10 @@ export function MaterialsManager({
   const [message, setMessage] = useState("");
   const [dragging, setDragging] = useState(false);
   const processingPump = useDocumentProcessing(documents);
+
+  useEffect(() => {
+    setDocuments(initialDocuments);
+  }, [initialDocuments]);
 
   async function uploadFile(file: File) {
     setMessage("");
@@ -95,6 +99,10 @@ export function MaterialsManager({
       return;
     }
 
+    setDocuments((current) => [
+      finalized.document,
+      ...current.filter((document) => document.id !== finalized.document.id),
+    ]);
     setPhase("done");
     setMessage("PDF uploaded — waiting to be processed.");
   }

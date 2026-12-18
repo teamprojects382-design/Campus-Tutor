@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const baseURL = "http://127.0.0.1:3000";
+const baseURL = "http://localhost:3000";
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -21,6 +21,11 @@ export default defineConfig({
     command: "pnpm dev",
     url: baseURL,
     timeout: 120_000,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
+    env: {
+      AI_PROVIDER: "fake",
+      AI_MODEL: "test-model",
+      EMBEDDING_MODEL: "fake-embedding-768",
+    },
   },
 });

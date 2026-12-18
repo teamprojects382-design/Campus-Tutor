@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { abortUpload, createDownloadUrl, createUploadIntent, deleteDocument, finalizeUpload, renameDocument } from "@/features/documents/services/documents";
 import { documentIdSchema, renameDocumentSchema } from "@/features/documents/schemas/document";
 import { getDb, requireUser } from "@/features/documents/server/deps";
+import type { Document } from "@/features/documents/types";
 import { toSafeErrorResponse } from "@/lib/errors";
 
 export type DocumentActionResult =
@@ -38,7 +39,10 @@ export async function retryDocumentProcessingAction(documentId: string): Promise
   }
 }
 
-export async function finalizeDocumentUploadAction(documentId: string): Promise<{ ok: boolean; message?: string; code?: string }> {
+export async function finalizeDocumentUploadAction(documentId: string): Promise<
+  | { ok: true; document: Document }
+  | { ok: false; message: string; code: string }
+> {
   try {
     const user = await requireUser();
     const id = documentIdSchema.parse(documentId);
@@ -46,7 +50,7 @@ export async function finalizeDocumentUploadAction(documentId: string): Promise<
     if (!result.ok) return { ok: false, message: result.error.safeMessage, code: result.error.code };
     revalidatePath(`/study-spaces/${result.value.studySpaceId}/materials`);
     revalidatePath(`/study-spaces/${result.value.studySpaceId}`);
-    return { ok: true };
+    return { ok: true, document: result.value };
   } catch (error) {
     return { ok: false, ...toSafeErrorResponse(error) };
   }

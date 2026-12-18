@@ -4,6 +4,7 @@ import { getDb, getUserOrNull } from "@/features/documents/server/deps";
 import { getProcessingAdminDb } from "@/features/document-processing/server/admin";
 import { getEmbeddingProvider } from "@/features/ai/providers";
 import { processDocumentForUser } from "@/features/document-processing/services/engine";
+import { NotFoundError } from "@/lib/errors";
 import { serverEnv } from "@/lib/env";
 
 export const runtime = "nodejs";
@@ -59,7 +60,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     });
     return Response.json(result);
   } catch (error) {
-    if (error instanceof Error && error.name === "NotFoundError") {
+    if (error instanceof NotFoundError) {
       return Response.json({ error: { code: "NOT_FOUND", message: "Document not found." } }, { status: 404 });
     }
     return Response.json({ error: { code: "INTERNAL_SERVER_ERROR", message: "Processing could not start." } }, { status: 500 });
